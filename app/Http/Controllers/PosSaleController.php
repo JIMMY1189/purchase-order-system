@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Branch;
 use App\Models\BranchStock;
 use App\Models\Product;
+use App\Models\PosSale;
 use App\Services\PosSaleService;
 use Illuminate\Http\Request;
 
@@ -19,13 +20,15 @@ class PosSaleController extends Controller
         $branches = Branch::orderBy('name')->get();
         $products = Product::orderBy('name')->get();
 
-        $stockMap = BranchStock::query()
-            ->get()
-            ->mapWithKeys(fn (BranchStock $s) => ["{$s->branch_id}_{$s->product_id}" => (float) $s->quantity]);
+        // Branch + Product အလိုက် လက်ကျန် stock map ဖန်တီးခြင်း
+        $stockMap = BranchStock::all()
+            ->groupBy('branch_id')
+            ->map(fn ($rows) => $rows->pluck('quantity', 'product_id'));
 
         $posProducts = $products->map(fn (Product $p) => [
             'id' => $p->id,
             'name' => $p->name,
+            'sku' => $p->sku ?? null,
             'price' => (float) ($p->price ?? $p->unit_cost ?? 0),
         ])->values();
 
@@ -73,4 +76,11 @@ class PosSaleController extends Controller
             ->route('stock-movements.index', ['type' => 'pos_sale'])
             ->with('success', "POS sale {$result['invoice_number']} completed (Subtotal: " . number_format($result['subtotal'], 2) . ").");
     }
+
+    public function receipt(int $sale)
+{
+    $posSale = PosSale::with(['branch', 'items.product'])->findOrFail($sale);
+
+    return view('pos.receipt', compact('posSale'));
+}
 }

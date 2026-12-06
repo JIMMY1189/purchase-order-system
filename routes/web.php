@@ -26,3 +26,4 @@ Route::get('pos/create', [PosSaleController::class, 'create'])->name('pos.create
 Route::post('pos', [PosSaleController::class, 'store'])->name('pos.store');
 Route::get('stock-adjustments/create', [StockAdjustmentController::class, 'create'])->name('stock-adjustments.create');
 Route::post('stock-adjustments', [StockAdjustmentController::class, 'store'])->name('stock-adjustments.store');
+Route::get('pos/{sale}/receipt', [PosSaleController::class, 'receipt'])->name('pos.receipt');
